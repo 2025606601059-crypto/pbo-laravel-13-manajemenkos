@@ -1,0 +1,14 @@
+{
+  "name": "arif-sahal/manajemen-indekos",
+  "description": "Sistem Manajemen Indekos dan Asrama",
+  "type": "project",
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  },
+  "require": {
+    "php": ">=8.0",
+    "ext-pdo": "*"
+  }
+}
