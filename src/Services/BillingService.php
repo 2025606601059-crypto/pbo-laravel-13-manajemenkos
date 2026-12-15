@@ -6,6 +6,7 @@ use App\Core\Database;
 use App\Models\AcRoom;
 use App\Models\Billing;
 use App\Models\NonAcRoom;
+use DateTimeImmutable;
 
 class BillingService
 {
@@ -70,6 +71,30 @@ class BillingService
         ) ?: null;
     }
 
+    public function dueReminders(int $daysAhead = 7): array
+    {
+        if ($daysAhead < 0) {
+            throw new \InvalidArgumentException('Rentang pengingat tidak boleh negatif.');
+        }
+
+        $today = new DateTimeImmutable('today');
+        return $this->database->fetchAll(
+            'SELECT b.id, b.invoice_number, b.due_date, b.total_bill,
+             t.name AS tenant_name, r.room_number,
+             DATEDIFF(b.due_date, :today) AS days_until_due
+             FROM billings b
+             JOIN tenants t ON t.id = b.tenant_id
+             JOIN rooms r ON r.id = b.room_id
+             WHERE b.payment_status = \'Belum Lunas\'
+             AND b.due_date <= :reminder_end
+             ORDER BY b.due_date ASC, r.room_number ASC',
+            [
+                'today' => $today->format('Y-m-d'),
+                'reminder_end' => $today->modify('+' . $daysAhead . ' days')->format('Y-m-d'),
+            ]
+        );
+    }
+
     public function activeTenants(): array
     {
         return $this->database->fetchAll(
@@ -86,6 +111,11 @@ class BillingService
         $month = (int) $data['billing_month'];
         $year = (int) $data['billing_year'];
         $tenantId = (int) $data['tenant_id'];
+        $dueDate = (string) ($data['due_date'] ?? '');
+        $parsedDueDate = DateTimeImmutable::createFromFormat('!Y-m-d', $dueDate);
+        if (!$parsedDueDate || $parsedDueDate->format('Y-m-d') !== $dueDate) {
+            throw new \InvalidArgumentException('Tanggal jatuh tempo tidak valid.');
+        }
 
         $exists = $this->database->fetchOne(
             'SELECT id FROM billings WHERE tenant_id = :tenant_id
@@ -129,10 +159,10 @@ class BillingService
 
         $billingId = $this->database->prepare(
             'INSERT INTO billings (tenant_id, room_id, invoice_number, billing_month,
-             billing_year, room_rate, electricity_token_cost, water_fee,
+             billing_year, due_date, room_rate, electricity_token_cost, water_fee,
              total_bill, payment_status)
              VALUES (:tenant_id, :room_id, :invoice_number, :billing_month,
-             :billing_year, :room_rate, :electricity_token_cost, :water_fee,
+             :billing_year, :due_date, :room_rate, :electricity_token_cost, :water_fee,
              :total_bill, \'Belum Lunas\')'
         );
         $billingId->execute([
@@ -141,6 +171,7 @@ class BillingService
             'invoice_number' => $billing->generateInvoiceNumber(),
             'billing_month' => $month,
             'billing_year' => $year,
+            'due_date' => $dueDate,
             'room_rate' => $billing->getRoomRate(),
             'electricity_token_cost' => $billing->getElectricityTokenCost(),
             'water_fee' => $billing->getWaterFee(),

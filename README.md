@@ -18,6 +18,33 @@ Aplikasi web Native PHP OOP untuk tugas PBO Semester 3 oleh Arif Sahal Al-Azmi.
 4. Sesuaikan kredensial database pada `config/database.php` jika diperlukan.
 5. Buka `http://localhost/PBO/public/login.php`.
 
+## Pengingat jatuh tempo tagihan
+
+- Setiap tagihan memiliki tanggal jatuh tempo, dengan nilai awal tanggal 10
+  yang dapat diubah saat tagihan dibuat.
+- Admin melihat pengingat tagihan terlambat dan tagihan yang jatuh tempo dalam
+  7 hari ke depan di dashboard dan halaman Tagihan.
+- Setelah mengimpor schema awal, jalankan SQL berikut satu kali melalui
+  phpMyAdmin. Tagihan yang sudah ada akan menggunakan tanggal 10 pada bulan dan
+  tahun tagihannya.
+
+```sql
+USE manajemen_indekos;
+
+ALTER TABLE billings
+    ADD COLUMN due_date DATE NULL AFTER billing_year;
+
+UPDATE billings
+SET due_date = STR_TO_DATE(
+    CONCAT(billing_year, '-', LPAD(billing_month, 2, '0'), '-10'),
+    '%Y-%m-%d'
+)
+WHERE due_date IS NULL;
+
+ALTER TABLE billings
+    MODIFY due_date DATE NOT NULL;
+```
+
 ## Akun demo
 
 - Admin: `admin` / `admin123`
