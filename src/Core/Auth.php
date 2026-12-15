@@ -79,6 +79,43 @@ class Auth
         return $this->currentUser;
     }
 
+    public function changePassword(string $currentPassword, string $newPassword): void
+    {
+        if ($this->currentUser === null) {
+            throw new \RuntimeException('Anda harus login untuk mengubah password.');
+        }
+        if (strlen($newPassword) < 8) {
+            throw new \InvalidArgumentException('Password baru minimal 8 karakter.');
+        }
+
+        $row = $this->database->fetchOne(
+            'SELECT password FROM users WHERE id = :id LIMIT 1',
+            ['id' => $this->currentUser->getId()]
+        );
+        if (!$row) {
+            throw new \RuntimeException('Akun tidak ditemukan.');
+        }
+        if (!password_verify($currentPassword, $row['password'])) {
+            throw new \InvalidArgumentException('Password saat ini tidak sesuai.');
+        }
+
+        $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
+        if ($passwordHash === false) {
+            throw new \RuntimeException('Password baru tidak dapat diproses.');
+        }
+
+        $updated = $this->database->execute(
+            'UPDATE users SET password = :password WHERE id = :id',
+            ['password' => $passwordHash, 'id' => $this->currentUser->getId()]
+        );
+        if ($updated !== 1) {
+            throw new \RuntimeException('Password tidak berhasil diperbarui.');
+        }
+
+        $this->currentUser->setPassword($passwordHash);
+        session_regenerate_id(true);
+    }
+
     private function findUserById(int $id): ?User
     {
         $row = $this->database->fetchOne(

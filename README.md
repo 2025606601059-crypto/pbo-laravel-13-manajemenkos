@@ -49,6 +49,8 @@ ALTER TABLE billings
 
 - Admin: `admin` / `admin123`
 - Penghuni: `penghuni` / `admin123`
+- Menu Profil menampilkan informasi akun dan memungkinkan pengguna mengubah
+  password minimal 8 karakter setelah memverifikasi password saat ini.
 
 ## Struktur OOP
 
