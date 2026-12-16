@@ -1,4 +1,4 @@
-# Sistem Manajemen Indekos & Asrama
+# Kos Sahal - Sistem Manajemen Indekos & Asrama
 
 Aplikasi web Native PHP OOP untuk tugas PBO Semester 3 oleh Arif Sahal Al-Azmi.
 

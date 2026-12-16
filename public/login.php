@@ -30,7 +30,7 @@ include __DIR__ . '/layouts/header.php';
 ?>
 <div class="login-page d-flex align-items-center justify-content-center p-3">
     <div class="card login-card p-4">
-        <h4 class="fw-bold text-center mb-1">Manajemen Indekos</h4>
+        <h4 class="fw-bold text-center mb-1">Kos Sahal</h4>
         <p class="text-center text-secondary mb-4">Silakan masuk untuk melanjutkan</p>
         <?php if ($flash): ?>
             <div class="alert alert-<?= h($flash['type']) ?>"><?= h($flash['message']) ?></div>
