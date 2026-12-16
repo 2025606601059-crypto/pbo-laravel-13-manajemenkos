@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Core\Database;
 use App\Models\AcRoom;
+use App\Models\BoardingRoom;
 use App\Models\Billing;
 use App\Models\NonAcRoom;
 use DateTimeImmutable;
@@ -64,9 +65,35 @@ class BillingService
     public function find(int $id): ?array
     {
         return $this->database->fetchOne(
-            'SELECT b.*, t.name AS tenant_name, t.nik, r.room_number, r.room_type
+            'SELECT b.*, t.name AS tenant_name, t.nik, r.room_number, r.room_type,
+             a.invoice_number AS annual_invoice_number
              FROM billings b JOIN tenants t ON t.id = b.tenant_id
-             JOIN rooms r ON r.id = b.room_id WHERE b.id = :id',
+             JOIN rooms r ON r.id = b.room_id
+             LEFT JOIN annual_prepayments a ON a.id = b.annual_prepayment_id
+             WHERE b.id = :id',
+            ['id' => $id]
+        ) ?: null;
+    }
+
+    public function annualPrepayments(): array
+    {
+        return $this->database->fetchAll(
+            'SELECT a.*, t.name AS tenant_name, r.room_number
+             FROM annual_prepayments a
+             JOIN tenants t ON t.id = a.tenant_id
+             JOIN rooms r ON r.id = a.room_id
+             ORDER BY a.payment_date DESC, a.id DESC LIMIT 20'
+        );
+    }
+
+    public function findAnnualPrepayment(int $id): ?array
+    {
+        return $this->database->fetchOne(
+            'SELECT a.*, t.name AS tenant_name, t.nik, r.room_number
+             FROM annual_prepayments a
+             JOIN tenants t ON t.id = a.tenant_id
+             JOIN rooms r ON r.id = a.room_id
+             WHERE a.id = :id',
             ['id' => $id]
         ) ?: null;
     }
@@ -132,21 +159,22 @@ class BillingService
         );
         if (!$tenantRoom) throw new \InvalidArgumentException('Penghuni atau kamar tidak aktif.');
 
-        $room = $tenantRoom['room_type'] === 'AC'
-            ? new AcRoom(
-                (int) $tenantRoom['room_id'], $tenantRoom['room_number'],
-                (int) $tenantRoom['floor'], (float) $tenantRoom['base_price'],
-                $tenantRoom['status'], $tenantRoom['ac_brand'],
-                (float) $tenantRoom['maintenance_fee']
-            )
-            : new NonAcRoom(
-                (int) $tenantRoom['room_id'], $tenantRoom['room_number'],
-                (int) $tenantRoom['floor'], (float) $tenantRoom['base_price'],
-                $tenantRoom['status'], (bool) $tenantRoom['fan_included'],
-                $tenantRoom['ventilation_type']
-            );
-
-        $roomRate = $room->calculateMonthlyRate();
+        $room = $this->roomFromRow($tenantRoom);
+        $periodStart = new DateTimeImmutable(sprintf('%04d-%02d-01', $year, $month));
+        $periodEnd = $periodStart->modify('last day of this month');
+        $annualPrepayment = $this->database->fetchOne(
+            'SELECT id FROM annual_prepayments
+             WHERE tenant_id = :tenant_id AND payment_status = \'Lunas\'
+             AND period_start <= :period_end AND period_end >= :period_start
+             LIMIT 1',
+            [
+                'tenant_id' => $tenantId,
+                'period_start' => $periodStart->format('Y-m-d'),
+                'period_end' => $periodEnd->format('Y-m-d'),
+            ]
+        );
+        $annualPrepaymentId = $annualPrepayment ? (int) $annualPrepayment['id'] : null;
+        $roomRate = $annualPrepaymentId === null ? $room->calculateMonthlyRate() : 0;
         $invoiceNumber = 'INV-' . $year . str_pad((string) $month, 2, '0', STR_PAD_LEFT)
             . '-' . str_pad((string) $tenantRoom['room_id'], 4, '0', STR_PAD_LEFT);
 
@@ -157,16 +185,19 @@ class BillingService
             (float) $data['water_fee']
         );
 
+        $totalBill = $billing->calculateTotalBill();
+        $paymentStatus = $totalBill <= 0 ? 'Lunas' : 'Belum Lunas';
         $billingId = $this->database->prepare(
-            'INSERT INTO billings (tenant_id, room_id, invoice_number, billing_month,
+            'INSERT INTO billings (tenant_id, annual_prepayment_id, room_id, invoice_number, billing_month,
              billing_year, due_date, room_rate, electricity_token_cost, water_fee,
-             total_bill, payment_status)
-             VALUES (:tenant_id, :room_id, :invoice_number, :billing_month,
+             total_bill, payment_status, payment_date)
+             VALUES (:tenant_id, :annual_prepayment_id, :room_id, :invoice_number, :billing_month,
              :billing_year, :due_date, :room_rate, :electricity_token_cost, :water_fee,
-             :total_bill, \'Belum Lunas\')'
+             :total_bill, :payment_status, :payment_date)'
         );
         $billingId->execute([
             'tenant_id' => $tenantId,
+            'annual_prepayment_id' => $annualPrepaymentId,
             'room_id' => $tenantRoom['room_id'],
             'invoice_number' => $billing->generateInvoiceNumber(),
             'billing_month' => $month,
@@ -175,9 +206,109 @@ class BillingService
             'room_rate' => $billing->getRoomRate(),
             'electricity_token_cost' => $billing->getElectricityTokenCost(),
             'water_fee' => $billing->getWaterFee(),
-            'total_bill' => $billing->calculateTotalBill(),
+            'total_bill' => $totalBill,
+            'payment_status' => $paymentStatus,
+            'payment_date' => $paymentStatus === 'Lunas' ? date('Y-m-d') : null,
         ]);
         return $billingId->rowCount() === 1;
+    }
+
+    public function createAnnualPrepayment(int $tenantId, int $startMonth, int $startYear): int
+    {
+        if ($startMonth < 1 || $startMonth > 12 || $startYear < 2000) {
+            throw new \InvalidArgumentException('Periode sewa tahunan tidak valid.');
+        }
+
+        $periodStart = new DateTimeImmutable(sprintf('%04d-%02d-01', $startYear, $startMonth));
+        $currentMonth = new DateTimeImmutable('first day of this month');
+        if ($periodStart < $currentMonth) {
+            throw new \InvalidArgumentException('Sewa tahunan harus dimulai bulan ini atau setelahnya.');
+        }
+        $periodEnd = $periodStart->modify('+11 months')->modify('last day of this month');
+
+        $tenantRoom = $this->database->fetchOne(
+            'SELECT t.room_id, r.* FROM tenants t
+             JOIN rooms r ON r.id = t.room_id
+             WHERE t.id = :tenant_id AND t.status = \'Aktif\'',
+            ['tenant_id' => $tenantId]
+        );
+        if (!$tenantRoom) {
+            throw new \InvalidArgumentException('Penghuni atau kamar tidak aktif.');
+        }
+
+        $room = $this->roomFromRow($tenantRoom);
+        $monthlyRate = $room->calculateMonthlyRate();
+        $grossAmount = round($monthlyRate * 12, 2);
+        $discountAmount = round($grossAmount * 0.10, 2);
+        $totalAmount = $grossAmount - $discountAmount;
+        $startPeriod = (int) $periodStart->format('Ym');
+        $endPeriod = (int) $periodEnd->format('Ym');
+        $invoiceNumber = 'INV-A-' . $periodStart->format('Ym')
+            . '-' . str_pad((string) $tenantRoom['room_id'], 4, '0', STR_PAD_LEFT)
+            . '-' . str_pad((string) $tenantId, 4, '0', STR_PAD_LEFT);
+
+        $this->database->beginTransaction();
+        try {
+            $overlap = $this->database->fetchOne(
+                'SELECT id FROM annual_prepayments
+                 WHERE tenant_id = :tenant_id
+                 AND period_start <= :period_end AND period_end >= :period_start
+                 LIMIT 1',
+                [
+                    'tenant_id' => $tenantId,
+                    'period_start' => $periodStart->format('Y-m-d'),
+                    'period_end' => $periodEnd->format('Y-m-d'),
+                ]
+            );
+            if ($overlap) {
+                throw new \InvalidArgumentException('Periode ini bertumpang tindih dengan sewa tahunan yang sudah dibayar.');
+            }
+
+            $existingBilling = $this->database->fetchOne(
+                'SELECT id FROM billings
+                 WHERE tenant_id = :tenant_id
+                 AND (billing_year * 100 + billing_month) BETWEEN :start_period AND :end_period
+                 LIMIT 1',
+                [
+                    'tenant_id' => $tenantId,
+                    'start_period' => $startPeriod,
+                    'end_period' => $endPeriod,
+                ]
+            );
+            if ($existingBilling) {
+                throw new \InvalidArgumentException('Hapus atau selesaikan tagihan bulanan pada periode tersebut sebelum membuat sewa tahunan.');
+            }
+
+            $this->database->execute(
+                'INSERT INTO annual_prepayments (
+                    tenant_id, room_id, invoice_number, period_start, period_end,
+                    monthly_room_rate, discount_rate, gross_amount, discount_amount,
+                    total_amount, payment_status, payment_date
+                 ) VALUES (
+                    :tenant_id, :room_id, :invoice_number, :period_start, :period_end,
+                    :monthly_room_rate, 10.00, :gross_amount, :discount_amount,
+                    :total_amount, \'Lunas\', :payment_date
+                 )',
+                [
+                    'tenant_id' => $tenantId,
+                    'room_id' => $tenantRoom['room_id'],
+                    'invoice_number' => $invoiceNumber,
+                    'period_start' => $periodStart->format('Y-m-d'),
+                    'period_end' => $periodEnd->format('Y-m-d'),
+                    'monthly_room_rate' => $monthlyRate,
+                    'gross_amount' => $grossAmount,
+                    'discount_amount' => $discountAmount,
+                    'total_amount' => $totalAmount,
+                    'payment_date' => date('Y-m-d'),
+                ]
+            );
+            $id = (int) $this->database->lastInsertId();
+            $this->database->commit();
+            return $id;
+        } catch (\Throwable $exception) {
+            $this->database->rollBack();
+            throw $exception;
+        }
     }
 
     public function markPaid(int $id): bool
@@ -235,11 +366,36 @@ class BillingService
              SUM(CASE WHEN status = \'Terisi\' THEN 1 ELSE 0 END) AS occupied
              FROM rooms'
         );
+        $annualPrepaidIncome = $this->database->fetchOne(
+            'SELECT COALESCE(SUM(total_amount), 0) AS total
+             FROM annual_prepayments
+             WHERE payment_status = \'Lunas\'
+             AND MONTH(payment_date) = :month AND YEAR(payment_date) = :year',
+            ['month' => $month, 'year' => $year]
+        );
+        $summary['annual_prepaid_income'] = (float) $annualPrepaidIncome['total'];
         $summary['occupancy'] = $roomStats['total_rooms'] > 0
             ? round(((int) $roomStats['occupied'] / (int) $roomStats['total_rooms']) * 100, 2)
             : 0;
         $summary['total_rooms'] = (int) $roomStats['total_rooms'];
         $summary['occupied'] = (int) $roomStats['occupied'];
         return ['summary' => $summary, 'list' => $list];
+    }
+
+    private function roomFromRow(array $row): BoardingRoom
+    {
+        if ($row['room_type'] === 'AC') {
+            return new AcRoom(
+                (int) $row['room_id'], $row['room_number'], (int) $row['floor'],
+                (float) $row['base_price'], $row['status'], $row['ac_brand'],
+                (float) $row['maintenance_fee']
+            );
+        }
+
+        return new NonAcRoom(
+            (int) $row['room_id'], $row['room_number'], (int) $row['floor'],
+            (float) $row['base_price'], $row['status'], (bool) $row['fan_included'],
+            $row['ventilation_type']
+        );
     }
 }

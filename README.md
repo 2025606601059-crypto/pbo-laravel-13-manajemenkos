@@ -52,6 +52,13 @@ Jalankan `database/migrations/2026_12_16_add_room_audience.sql` satu kali melalu
 phpMyAdmin. Kamar yang sudah ada akan menggunakan kategori Mahasiswa secara
 default; kategori kamar dapat disesuaikan dari menu Data Kamar.
 
+## Pembayaran sewa tahunan
+
+Jalankan `database/migrations/2026_12_16_add_annual_prepayments.sql` satu kali
+melalui phpMyAdmin. Pembayaran 12 bulan di muka mendapat diskon 10% untuk sewa
+kamar saja; utilitas tetap dibuat sebagai tagihan bulanan terpisah. Periode
+tahunan tidak dapat dibuat jika sudah ada tagihan bulanan pada periode tersebut.
+
 ## Akun demo
 
 - Admin: `admin` / `admin123`

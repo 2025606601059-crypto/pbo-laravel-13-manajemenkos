@@ -36,9 +36,10 @@ include __DIR__ . '/layouts/sidebar.php';
     <div class="col-md-3"><div class="stat-card"><span>Tingkat Hunian</span><h5><?= h($summary['occupancy']) ?>%</h5></div></div>
 </div>
 <div class="row g-3 mb-3">
-    <div class="col-md-4"><div class="stat-card"><span>Total Tagihan</span><h5>Rp <?= number_format($summary['total_bill'],0,',','.') ?></h5></div></div>
-    <div class="col-md-4"><div class="stat-card"><span>Sudah Dibayar</span><h5 class="text-success">Rp <?= number_format($summary['paid'],0,',','.') ?></h5></div></div>
-    <div class="col-md-4"><div class="stat-card"><span>Belum Dibayar</span><h5 class="text-danger">Rp <?= number_format($summary['unpaid'],0,',','.') ?></h5></div></div>
+    <div class="col-md-3"><div class="stat-card"><span>Total Tagihan Bulanan</span><h5>Rp <?= number_format($summary['total_bill'],0,',','.') ?></h5></div></div>
+    <div class="col-md-3"><div class="stat-card"><span>Sudah Dibayar</span><h5 class="text-success">Rp <?= number_format($summary['paid'],0,',','.') ?></h5></div></div>
+    <div class="col-md-3"><div class="stat-card"><span>Belum Dibayar</span><h5 class="text-danger">Rp <?= number_format($summary['unpaid'],0,',','.') ?></h5></div></div>
+    <div class="col-md-3"><div class="stat-card"><span>Pendapatan Sewa Tahunan</span><h5>Rp <?= number_format($summary['annual_prepaid_income'],0,',','.') ?></h5></div></div>
 </div>
 <div class="card page-card p-3">
     <h6 class="fw-bold mb-3">Daftar Tagihan Bulan <?= h($month) ?> Tahun <?= h($year) ?></h6>
