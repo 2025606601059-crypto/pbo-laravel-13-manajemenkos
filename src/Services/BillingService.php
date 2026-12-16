@@ -243,9 +243,7 @@ class BillingService
         $totalAmount = $grossAmount - $discountAmount;
         $startPeriod = (int) $periodStart->format('Ym');
         $endPeriod = (int) $periodEnd->format('Ym');
-        $invoiceNumber = 'INV-A-' . $periodStart->format('Ym')
-            . '-' . str_pad((string) $tenantRoom['room_id'], 4, '0', STR_PAD_LEFT)
-            . '-' . str_pad((string) $tenantId, 4, '0', STR_PAD_LEFT);
+        $invoiceNumber = 'AN-' . $periodStart->format('Ym') . '-' . $tenantId;
 
         $this->database->beginTransaction();
         try {

@@ -9,6 +9,7 @@
             <a class="nav-link <?= $currentPage === 'billings.php' ? 'active' : '' ?>" href="billings.php">Tagihan</a>
             <a class="nav-link <?= $currentPage === 'complaints.php' ? 'active' : '' ?>" href="complaints.php">Komplain</a>
             <a class="nav-link <?= $currentPage === 'reports.php' ? 'active' : '' ?>" href="reports.php">Laporan</a>
+            <a class="nav-link <?= $currentPage === 'rules.php' ? 'active' : '' ?>" href="rules.php">Aturan Kos</a>
             <a class="nav-link <?= $currentPage === 'profile.php' ? 'active' : '' ?>" href="profile.php">Profil</a>
             <a class="nav-link text-warning mt-3" href="logout.php">Logout</a>
         </nav>

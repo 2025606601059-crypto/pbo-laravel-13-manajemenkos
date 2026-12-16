@@ -58,6 +58,13 @@ Jalankan `database/migrations/2026_12_16_add_annual_prepayments.sql` satu kali
 melalui phpMyAdmin. Pembayaran 12 bulan di muka mendapat diskon 10% untuk sewa
 kamar saja; utilitas tetap dibuat sebagai tagihan bulanan terpisah. Periode
 tahunan tidak dapat dibuat jika sudah ada tagihan bulanan pada periode tersebut.
+Pendapatan sewa tahunan direkap pada bulan pembayaran diterima.
+
+## Aturan Kos
+
+Jalankan `database/migrations/2026_12_16_create_house_rules.sql` satu kali
+melalui phpMyAdmin. Aturan awal ditampilkan pada halaman publik **Aturan Kos**;
+admin dapat mengubah daftar aturan dari halaman tersebut.
 
 ## Akun demo
 

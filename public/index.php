@@ -6,7 +6,10 @@ include __DIR__ . '/layouts/header.php';
     <main class="container py-4">
         <nav class="d-flex justify-content-between align-items-center mb-5">
             <a class="text-decoration-none fw-bold fs-4 text-dark" href="index.php">Kos Sahal</a>
-            <a class="btn btn-outline-primary" href="login.php">Masuk</a>
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-secondary" href="rules.php">Aturan Kos</a>
+                <a class="btn btn-outline-primary" href="login.php">Masuk</a>
+            </div>
         </nav>
 
         <section class="rounded-4 bg-light p-4 p-md-5 mb-4">
