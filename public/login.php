@@ -6,7 +6,7 @@ use App\Core\FlashMessage;
 
 $auth = new Auth($database);
 if ($auth->isLoggedIn()) {
-    header('Location: index.php');
+    header('Location: dashboard.php');
     exit;
 }
 
@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($username === '' || $password === '') {
         FlashMessage::set('danger', 'Username dan password wajib diisi.');
     } elseif ($auth->login($username, $password)) {
-        header('Location: index.php');
+        header('Location: dashboard.php');
         exit;
     } else {
         FlashMessage::set('danger', 'Username atau password salah.');

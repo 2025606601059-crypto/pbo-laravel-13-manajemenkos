@@ -16,7 +16,8 @@ Aplikasi web Native PHP OOP untuk tugas PBO Semester 3 oleh Arif Sahal Al-Azmi.
 3. Buat/import database melalui phpMyAdmin dengan membuka file
    `database/schema_and_seed.sql`.
 4. Sesuaikan kredensial database pada `config/database.php` jika diperlukan.
-5. Buka `http://localhost/PBO/public/login.php`.
+5. Buka `http://localhost/PBO/public/` untuk beranda Kos Sahal, lalu pilih
+   **Masuk** untuk membuka halaman login.
 
 ## Pengingat jatuh tempo tagihan
 

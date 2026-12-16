@@ -3,7 +3,7 @@
     <aside class="sidebar no-print">
         <div class="brand">Kos <span>Sahal</span></div>
         <nav class="nav flex-column">
-            <a class="nav-link <?= $currentPage === 'index.php' ? 'active' : '' ?>" href="index.php">Dashboard</a>
+            <a class="nav-link <?= $currentPage === 'dashboard.php' ? 'active' : '' ?>" href="dashboard.php">Beranda</a>
             <a class="nav-link <?= $currentPage === 'rooms.php' ? 'active' : '' ?>" href="rooms.php">Data Kamar</a>
             <a class="nav-link <?= $currentPage === 'tenants.php' ? 'active' : '' ?>" href="tenants.php">Penghuni</a>
             <a class="nav-link <?= $currentPage === 'billings.php' ? 'active' : '' ?>" href="billings.php">Tagihan</a>
