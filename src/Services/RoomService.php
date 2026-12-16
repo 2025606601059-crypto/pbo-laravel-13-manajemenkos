@@ -16,7 +16,8 @@ class RoomService
         $this->database = $database;
     }
 
-    public function all(string $keyword = '', string $type = '', string $status = '', int $page = 1, int $perPage = 10): array
+    public function all(string $keyword = '', string $type = '', string $status = '',
+                        string $roomAudience = '', int $page = 1, int $perPage = 10): array
     {
         $where = [];
         $params = [];
@@ -31,6 +32,13 @@ class RoomService
         if ($status !== '') {
             $where[] = 'status = :status';
             $params['status'] = $status;
+        }
+        if ($roomAudience !== '') {
+            if (!in_array($roomAudience, ['Keluarga', 'Mahasiswa'], true)) {
+                throw new \InvalidArgumentException('Peruntukan kamar tidak valid.');
+            }
+            $where[] = 'room_audience = :room_audience';
+            $params['room_audience'] = $roomAudience;
         }
         $sqlWhere = $where ? ' WHERE ' . implode(' AND ', $where) : '';
 
@@ -57,6 +65,10 @@ class RoomService
 
     public function create(array $data): bool
     {
+        if (!in_array($data['room_audience'] ?? null, ['Keluarga', 'Mahasiswa'], true)) {
+            throw new \InvalidArgumentException('Peruntukan kamar tidak valid.');
+        }
+
         $exists = $this->database->fetchOne(
             'SELECT id FROM rooms WHERE room_number = :room_number',
             ['room_number' => $data['room_number']]
@@ -64,9 +76,9 @@ class RoomService
         if ($exists) throw new \InvalidArgumentException('Nomor kamar sudah digunakan.');
 
         return $this->database->execute(
-            'INSERT INTO rooms (room_number, floor, room_type, base_price, ac_brand,
+            'INSERT INTO rooms (room_number, floor, room_type, room_audience, base_price, ac_brand,
              maintenance_fee, fan_included, ventilation_type, status)
-             VALUES (:room_number, :floor, :room_type, :base_price, :ac_brand,
+             VALUES (:room_number, :floor, :room_type, :room_audience, :base_price, :ac_brand,
              :maintenance_fee, :fan_included, :ventilation_type, :status)',
             $data
         ) === 1;
@@ -74,6 +86,10 @@ class RoomService
 
     public function update(int $id, array $data): bool
     {
+        if (!in_array($data['room_audience'] ?? null, ['Keluarga', 'Mahasiswa'], true)) {
+            throw new \InvalidArgumentException('Peruntukan kamar tidak valid.');
+        }
+
         $exists = $this->database->fetchOne(
             'SELECT id FROM rooms WHERE room_number = :room_number AND id <> :id',
             ['room_number' => $data['room_number'], 'id' => $id]
@@ -83,7 +99,7 @@ class RoomService
         $data['id'] = $id;
         return $this->database->execute(
             'UPDATE rooms SET room_number = :room_number, floor = :floor,
-             room_type = :room_type, base_price = :base_price, ac_brand = :ac_brand,
+             room_type = :room_type, room_audience = :room_audience, base_price = :base_price, ac_brand = :ac_brand,
              maintenance_fee = :maintenance_fee, fan_included = :fan_included,
              ventilation_type = :ventilation_type, status = :status
              WHERE id = :id',
@@ -106,14 +122,16 @@ class RoomService
             return new AcRoom(
                 (int) $row['id'], $row['room_number'], (int) $row['floor'],
                 (float) $row['base_price'], $row['status'],
-                $row['ac_brand'] ?? 'AC', (float) ($row['maintenance_fee'] ?? 0)
+                $row['ac_brand'] ?? 'AC', (float) ($row['maintenance_fee'] ?? 0),
+                $row['room_audience'] ?? 'Mahasiswa'
             );
         }
 
         return new NonAcRoom(
             (int) $row['id'], $row['room_number'], (int) $row['floor'],
             (float) $row['base_price'], $row['status'],
-            (bool) ($row['fan_included'] ?? 1), $row['ventilation_type'] ?? 'Jendela'
+            (bool) ($row['fan_included'] ?? 1), $row['ventilation_type'] ?? 'Jendela',
+            $row['room_audience'] ?? 'Mahasiswa'
         );
     }
 }

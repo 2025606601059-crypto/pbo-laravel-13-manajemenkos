@@ -9,9 +9,10 @@ class AcRoom extends BoardingRoom
 
     public function __construct(int $id, string $roomNumber, int $floor,
                                 float $basePrice, string $status,
-                                string $acBrand = 'AC', float $maintenanceFee = 0)
+                                string $acBrand = 'AC', float $maintenanceFee = 0,
+                                string $roomAudience = 'Mahasiswa')
     {
-        parent::__construct($id, $roomNumber, $floor, $basePrice, $status);
+        parent::__construct($id, $roomNumber, $floor, $basePrice, $status, $roomAudience);
         $this->setAcBrand($acBrand);
         $this->setMaintenanceFee($maintenanceFee);
     }

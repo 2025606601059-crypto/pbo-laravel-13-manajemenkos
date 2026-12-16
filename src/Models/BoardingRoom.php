@@ -9,16 +9,19 @@ abstract class BoardingRoom
     protected int $floor;
     protected float $basePrice;
     protected string $status;
+    protected string $roomAudience;
     protected ?Tenant $tenant = null;
 
     public function __construct(int $id, string $roomNumber, int $floor,
-                                float $basePrice, string $status = 'Tersedia')
+                                float $basePrice, string $status = 'Tersedia',
+                                string $roomAudience = 'Mahasiswa')
     {
         $this->setId($id);
         $this->setRoomNumber($roomNumber);
         $this->setFloor($floor);
         $this->setBasePrice($basePrice);
         $this->setStatus($status);
+        $this->setRoomAudience($roomAudience);
     }
 
     abstract public function calculateMonthlyRate(): float;
@@ -61,6 +64,15 @@ abstract class BoardingRoom
             throw new \InvalidArgumentException('Status kamar tidak valid.');
         }
         $this->status = $status;
+    }
+
+    public function getRoomAudience(): string { return $this->roomAudience; }
+    public function setRoomAudience(string $roomAudience): void
+    {
+        if (!in_array($roomAudience, ['Keluarga', 'Mahasiswa'], true)) {
+            throw new \InvalidArgumentException('Peruntukan kamar tidak valid.');
+        }
+        $this->roomAudience = $roomAudience;
     }
 
     public function getTenant(): ?Tenant { return $this->tenant; }

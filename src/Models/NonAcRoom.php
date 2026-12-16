@@ -9,9 +9,10 @@ class NonAcRoom extends BoardingRoom
 
     public function __construct(int $id, string $roomNumber, int $floor,
                                 float $basePrice, string $status,
-                                bool $fanIncluded = true, string $ventilationType = 'Jendela')
+                                bool $fanIncluded = true, string $ventilationType = 'Jendela',
+                                string $roomAudience = 'Mahasiswa')
     {
-        parent::__construct($id, $roomNumber, $floor, $basePrice, $status);
+        parent::__construct($id, $roomNumber, $floor, $basePrice, $status, $roomAudience);
         $this->setFanIncluded($fanIncluded);
         $this->setVentilationType($ventilationType);
     }

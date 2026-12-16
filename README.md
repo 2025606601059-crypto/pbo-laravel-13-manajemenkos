@@ -46,6 +46,12 @@ ALTER TABLE billings
     MODIFY due_date DATE NOT NULL;
 ```
 
+## Kategori peruntukan kamar
+
+Jalankan `database/migrations/2026_12_16_add_room_audience.sql` satu kali melalui
+phpMyAdmin. Kamar yang sudah ada akan menggunakan kategori Mahasiswa secara
+default; kategori kamar dapat disesuaikan dari menu Data Kamar.
+
 ## Akun demo
 
 - Admin: `admin` / `admin123`
